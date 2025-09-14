@@ -1,52 +1,72 @@
-  
-import speech_recognition as sr
-import pyttsx3
 import datetime
-import wikipedia
 import pyjokes
-engine=pyttsx3.init()
-engine.setProperty("rate",150) #speech speed
-engine.setProperty("volume",1.0) #max volume
-def speak(text):
-    print(f"Bot:",text)
-    engine.say(text)
-    engine.runAndWait()
-def listen():
-    r=sr.Recognizer()
-    with sr.Microphone() as source:
+import pyttsx3
+import speech_recognition as sr
+import wikipedia
+
+# Initialize TTS engine
+assistant = pyttsx3.init()
+assistant.setProperty("rate", 160)   # speech speed
+assistant.setProperty("volume", 0.9) # volume level
+
+def speak(message):
+    """Make the assistant talk"""
+    print(f"Assistant: {message}")
+    assistant.say(message)
+    assistant.runAndWait()
+
+def take_command():
+    """Listen to microphone and return recognized speech"""
+    recognizer = sr.Recognizer()
+    with sr.Microphone() as mic:
         print("Listening...")
-        audio=r.listen(source)
+        audio = recognizer.listen(mic)
         try:
-            query=r.recognize_google(audio)
-            print("You:",query)
-            return query.lower()
+            command = recognizer.recognize_google(audio, language="en-in")
+            print(f"You: {command}")
+            return command.lower()
         except sr.UnknownValueError:
-            speak("Sorry,I didn't catch that.please repeat?")
+            speak("I couldn't understand that. Please say it again.")
             return ""
         except sr.RequestError:
-            speak("Network error...")
+            speak("There seems to be a network issue.")
             return ""
-def respond(command):
-    if 'time' in command:
-        time=datetime.datetime.now().strftime('%I:%M %p')
-        speak(f"The time is {time}")
-    elif 'wikipedia' in command:
-        speak("What should I search in Wikipedia?")
-        topic=listen()
+
+def handle_command(command):
+    """Respond based on command"""
+    if "time" in command:
+        now = datetime.datetime.now().strftime("%H:%M %p")
+        speak(f"The current time is {now}")
+
+    elif "date" in command:
+        today = datetime.date.today().strftime("%B %d, %Y")
+        speak(f"Today's date is {today}")
+
+    elif "wikipedia" in command:
+        speak("Tell me the topic.")
+        topic = take_command()
         if topic:
-            result=wikipedia.summary(topic,sentence=2)
-            speak(result) 
-    elif 'joke' in command:
-        joke=pyjokes.get_joke()
-        speak(joke)    
-    elif 'bye' in command or 'exit' in command:
-        speak("Goodbye! Have a nice day.")
-        exit()          
+            try:
+                info = wikipedia.summary(topic, sentences=2)
+                speak(info)
+            except:
+                speak("I couldn't fetch details, try another topic.")
+
+    elif "joke" in command:
+        joke = pyjokes.get_joke()
+        speak(joke)
+
+    elif "exit" in command or "quit" in command or "bye" in command:
+        speak("Goodbye Have Nice Day")
+        exit()
+
     else:
-        speak("sorry,I don't understand that yet.")            
-speak("Hi!Iam your voice assistant.How can I help you?")
-while True:
-    user_input=listen()
-    if user_input:
-        speak("You said:"+user_input)
-        respond(user_input)     
+        speak("I'm not trained to answer that yet.")
+
+# Main loop
+if __name__ == "__main__":
+    speak("Hello! I'm your personal voice assistant. What can I do for you?")
+    while True:
+        query = take_command()
+        if query:
+            handle_command(query)
